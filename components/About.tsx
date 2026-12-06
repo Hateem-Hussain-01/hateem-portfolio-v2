@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import {
   aboutParagraphs,
@@ -5,6 +7,7 @@ import {
   profile,
   techStack,
 } from "@/data/content";
+import { isHidden, useOverrides } from "@/lib/admin-overrides";
 
 const socials = [
   {
@@ -46,6 +49,9 @@ const socials = [
 ];
 
 export default function About() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "about")) return null;
+  const paragraphs = overrides?.aboutParagraphs ?? aboutParagraphs;
   return (
     <section id="about" className="mx-auto max-w-6xl scroll-mt-28 px-6 py-20">
       <div className="mx-auto max-w-2xl text-center">
@@ -107,7 +113,7 @@ export default function About() {
             <h3 className="text-lg font-bold text-white">
               Hi, I&apos;m Muhammad Hateem Hussain.
             </h3>
-            {aboutParagraphs.map((p) => (
+            {paragraphs.map((p) => (
               <p
                 key={p.slice(0, 24)}
                 className="mt-3 text-sm leading-relaxed text-[#8b98ad]"

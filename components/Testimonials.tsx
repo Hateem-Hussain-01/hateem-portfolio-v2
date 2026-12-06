@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { testimonials } from "@/data/content";
+import { isHidden, useOverrides } from "@/lib/admin-overrides";
 
 type Testimonial = (typeof testimonials)[number];
 
@@ -70,8 +71,14 @@ export default function Testimonials() {
     };
   }, [selected]);
 
+  const overrides = useOverrides();
+  if (isHidden(overrides, "testimonials")) return null;
+  const visible = testimonials.filter(
+    (t) => !overrides?.hiddenTestimonials.includes(t.name),
+  );
+
   // Duplicated list so the right-to-left loop is seamless.
-  const doubled = [...testimonials, ...testimonials];
+  const doubled = [...visible, ...visible];
 
   return (
     <section
@@ -107,7 +114,7 @@ export default function Testimonials() {
       </div>
 
       <p className="mt-6 text-center text-xs text-[#8b98ad]">
-        {testimonials.length} recommendations · click any card to read the
+        {visible.length} recommendations · click any card to read the
         full review
       </p>
 

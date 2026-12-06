@@ -1,7 +1,16 @@
+"use client";
+
 import Image from "next/image";
 import { heroChips, profile } from "@/data/content";
+import { isHidden, useOverrides } from "@/lib/admin-overrides";
 
 export default function Hero() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "hero")) return null;
+  const heading = overrides?.heroHeading ?? "Digital Experiences.";
+  const intro =
+    overrides?.heroIntro ??
+    "Software Engineer and Co-Founder & COO of CodeBettle. I build full-stack products and machine-learning systems — and teach Python to 2,500+ learners.";
   return (
     <section id="top" className="relative overflow-hidden pt-36 pb-16 md:pt-44 md:pb-20">
       {/* blue ambient glows */}
@@ -14,12 +23,10 @@ export default function Hero() {
             Hi, I&apos;m {profile.shortName}, building
           </p>
           <h1 className="mt-1 text-5xl leading-[1.05] font-extrabold italic md:text-6xl">
-            Digital Experiences.
+            {heading}
           </h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-[#8b98ad] md:text-lg">
-            Software Engineer and Co-Founder &amp; COO of CodeBettle. I build
-            full-stack products and machine-learning systems — and teach Python
-            to 2,500+ learners.
+            {intro}
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <a

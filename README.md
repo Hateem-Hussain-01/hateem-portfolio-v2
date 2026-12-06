@@ -4,10 +4,17 @@ Muhammad Hateem Hussain — second portfolio, built as an exact copy of the
 Leo Carter dark navy + electric blue one-page design, with Hateem's real
 content (projects, experience, tech stack, stats) in place of the template's.
 
-- Stack: Next.js 16 + React 19 + Tailwind CSS 4, fully static — no backend,
-  no admin panel. All content lives in `data/content.ts`.
+- Stack: Next.js 16 + React 19 + Tailwind CSS 4, fully static — no backend.
+  All content lives in `data/content.ts`.
 - Run locally: `npm install` then `npm run dev`.
 - Deploy: import this repo in Vercel (Framework: Next.js) — no env vars needed.
+- Admin: `/admin` — a small browser-local admin page (first-run PIN setup,
+  SHA-256 hash stored in the browser only). From it you can edit the hero /
+  about text, add / edit / hide projects (by hand, or pick from the public
+  GitHub repos list), and show / hide sections, services and testimonials.
+  Changes are stored in this browser's localStorage only and apply to the
+  public pages in the same browser — visitors on other devices still see the
+  defaults until a backend is added. No server, no invented login.
 
 Note: the Testimonials section is a carousel of 18 REAL LinkedIn
 recommendations (short verbatim excerpts) — auto-plays every 6s, 3 cards per
