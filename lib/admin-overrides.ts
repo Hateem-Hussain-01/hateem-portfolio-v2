@@ -16,10 +16,17 @@ export const PIN_KEY = "hateem-portfolio-v2-admin-pin-v1";
 export const OVERRIDES_EVENT = "portfolio-overrides-changed";
 
 export type AdminProject = {
+  /** Uploaded cover image stored in IndexedDB (see lib/cover-images.ts). */
+  coverImageId?: string;
+  coverName?: string;
+  coverType?: "svg" | "image";
+  /** Pasted cover URL (https://… or a site path like /assets/….svg). */
+  coverUrl?: string;
   description: string;
   githubUrl: string;
   id: string;
   liveUrl: string;
+  /** Default SVG artwork path (site asset), used when no cover is set. */
   svg?: string;
   tag: string;
   tech: string[];

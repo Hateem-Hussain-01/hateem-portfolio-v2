@@ -11,10 +11,14 @@ content (projects, experience, tech stack, stats) in place of the template's.
 - Admin: `/admin` — a small browser-local admin page (first-run PIN setup,
   SHA-256 hash stored in the browser only). From it you can edit the hero /
   about text, add / edit / hide projects (by hand, or pick from the public
-  GitHub repos list), and show / hide sections, services and testimonials.
-  Changes are stored in this browser's localStorage only and apply to the
-  public pages in the same browser — visitors on other devices still see the
-  defaults until a backend is added. No server, no invented login.
+  GitHub repos list), set a cover image or SVG for every project (upload an
+  SVG / JPG / PNG up to 2 MB, or paste an image URL / SVG path), and show /
+  hide sections, services and testimonials.
+  Changes are stored in this browser's localStorage only (uploaded covers in
+  this browser's IndexedDB) and apply to the public pages in the same browser
+  — visitors on other devices still see the defaults until a backend is
+  added. Uploaded covers are NOT included in the admin JSON export; re-upload
+  them after importing elsewhere. No server, no invented login.
 
 Note: the Testimonials section is a carousel of 18 REAL LinkedIn
 recommendations (short verbatim excerpts) — auto-plays every 6s, 3 cards per
