@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { faqs, profile } from "@/data/content";
+import { isHidden, useOverrides } from "@/lib/admin-overrides";
 
 export function Faq() {
   const [open, setOpen] = useState(0);
+  const overrides = useOverrides();
+  if (isHidden(overrides, "faq")) return null;
 
   return (
     <section id="faq" className="mx-auto max-w-6xl scroll-mt-28 px-6 py-20">
@@ -50,6 +53,8 @@ export function Faq() {
 }
 
 export function CtaBanner() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "contact")) return null;
   return (
     <section id="contact" className="mx-auto max-w-6xl scroll-mt-28 px-6 pb-20">
       <div className="relative overflow-hidden rounded-[24px] border border-[rgba(96,140,255,0.2)] bg-[#0a1122] px-8 py-14 md:px-14">
@@ -77,6 +82,8 @@ export function CtaBanner() {
 }
 
 export function Footer() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "footer")) return null;
   const nav = [
     { href: "#top", label: "Home" },
     { href: "#about", label: "About" },

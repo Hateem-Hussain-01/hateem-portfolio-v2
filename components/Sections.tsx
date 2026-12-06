@@ -1,12 +1,18 @@
+"use client";
+
 import Image from "next/image";
 import {
   processSteps,
   profile,
-  projects,
   services,
   stats,
   trustedBy,
 } from "@/data/content";
+import {
+  effectiveProjects,
+  isHidden,
+  useOverrides,
+} from "@/lib/admin-overrides";
 
 function SectionHeading({
   sub,
@@ -26,6 +32,8 @@ function SectionHeading({
 }
 
 export function TrustedBy() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "trusted")) return null;
   return (
     <section className="border-y border-white/5 py-10">
       <p className="text-center text-xs font-semibold tracking-[0.25em] text-[#8b98ad] uppercase">
@@ -46,6 +54,11 @@ export function TrustedBy() {
 }
 
 export function Projects() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "projects")) return null;
+  const list = effectiveProjects(overrides).filter(
+    (p) => !overrides?.hiddenProjects.includes(p.id),
+  );
   return (
     <section id="projects" className="mx-auto max-w-6xl scroll-mt-28 px-6 py-20">
       <SectionHeading
@@ -53,20 +66,30 @@ export function Projects() {
         title="Recent Projects"
       />
       <div className="mt-12 grid gap-6 md:grid-cols-2">
-        {projects.map((p) => (
+        {list.map((p) => (
           <article
-            key={p.title}
+            key={p.id}
             className="group overflow-hidden rounded-[20px] border border-[rgba(96,140,255,0.14)] bg-[#0a1122] transition hover:border-[rgba(96,140,255,0.35)]"
           >
             <div className="relative flex h-52 items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(37,99,235,0.4),rgba(4,6,12,0.9)_70%)] px-8">
               <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px]" />
-              <Image
-                src={p.svg}
-                alt={p.title}
-                width={420}
-                height={160}
-                className="relative max-h-40 w-auto max-w-full object-contain transition duration-300 group-hover:scale-[1.03]"
-              />
+              {p.svg ? (
+                <Image
+                  src={p.svg}
+                  alt={p.title}
+                  width={420}
+                  height={160}
+                  className="relative max-h-40 w-auto max-w-full object-contain transition duration-300 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <span className="relative text-5xl font-extrabold tracking-tight text-[#2e7fff]/80">
+                  {p.title
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")}
+                </span>
+              )}
               <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a1122] to-transparent" />
             </div>
             <div className="p-6">
@@ -116,6 +139,11 @@ export function Projects() {
 }
 
 export function Services() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "services")) return null;
+  const visibleServices = services.filter(
+    (s) => !overrides?.hiddenServices.includes(s.title),
+  );
   const icons: Record<string, React.ReactNode> = {
     cap: (
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2e7fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -145,7 +173,7 @@ export function Services() {
         title="Services"
       />
       <div className="mt-12 grid gap-6 md:grid-cols-3">
-        {services.map((s) => (
+        {visibleServices.map((s) => (
           <article
             key={s.title}
             className="rounded-[20px] border border-[rgba(96,140,255,0.14)] bg-[#0a1122] p-7 transition hover:border-[rgba(96,140,255,0.35)]"
@@ -165,6 +193,8 @@ export function Services() {
 }
 
 export function StatsStrip() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "stats")) return null;
   return (
     <section className="mx-auto max-w-6xl px-6 pb-4">
       <div className="grid grid-cols-2 gap-6 rounded-[20px] border border-[rgba(96,140,255,0.14)] bg-[#0a1122] px-6 py-8 md:grid-cols-4">
@@ -182,6 +212,8 @@ export function StatsStrip() {
 }
 
 export function Process() {
+  const overrides = useOverrides();
+  if (isHidden(overrides, "process")) return null;
   return (
     <section className="mx-auto max-w-6xl px-6 py-20">
       <SectionHeading
