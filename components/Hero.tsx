@@ -44,29 +44,17 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* tall full-standing photo card + floating stat chips.
-            Frame is aspect-[3/4] to match the 1200x1600 photo exactly, so the
-            full body (head to toe) shows with no crop. Chips sit at the
-            frame's sides at mid-height — clear of the face (top) and feet
-            (bottom) — mostly outside the frame on desktop. */}
-        <div className="relative mx-auto w-full max-w-[420px]">
-          <div className="absolute inset-0 rounded-[20px] bg-[radial-gradient(ellipse_at_50%_40%,rgba(37,99,235,0.55),rgba(37,99,235,0.12)_55%,transparent_75%)]" />
-          <div className="relative aspect-[3/4] overflow-hidden rounded-[20px] border border-[rgba(96,140,255,0.25)] shadow-[0_0_80px_rgba(37,99,235,0.35)]">
+        {/* photo in blue glow circle + floating stat chips */}
+        <div className="relative mx-auto aspect-square w-full max-w-[420px]">
+          <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(37,99,235,0.55),rgba(37,99,235,0.12)_55%,transparent_75%)]" />
+          <div className="absolute inset-[7%] overflow-hidden rounded-full border border-[rgba(96,140,255,0.25)] shadow-[0_0_80px_rgba(37,99,235,0.35)]">
             <Image
-              src="/img/hateem-full-standing.jpg"
-              alt="Muhammad Hateem Hussain — full standing portrait"
+              src="/img/hateem-portrait.jpg"
+              alt="Muhammad Hateem Hussain"
               fill
               priority
-              className="object-cover object-center"
+              className="object-cover object-top"
             />
-          </div>
-          <div className="mt-5 text-center">
-            <p className="text-lg font-extrabold tracking-wide text-white">
-              MUHAMMAD HATEEM HUSSAIN
-            </p>
-            <p className="mt-1 text-sm text-[#8b98ad]">
-              Software Engineer · Co-Founder &amp; COO, CodeBettle
-            </p>
           </div>
 
           {heroChips.map((chip, i) => (
@@ -74,15 +62,15 @@ export default function Hero() {
               key={chip.label}
               style={{ animationDelay: `${i * 0.9}s` }}
               className={[
-                "animate-float-soft absolute rounded-2xl border border-white/10 bg-[#0a1122]/85 px-3 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-md sm:px-4 sm:py-3",
-                i === 0 && "top-[24%] left-[-3%] md:left-[-13%]",
-                i === 1 && "top-[28%] right-[-3%] md:right-[-13%]",
-                i === 2 && "top-[60%] left-[-3%] md:left-[-13%]",
-                i === 3 && "top-[64%] right-[-3%] md:right-[-13%]",
+                "animate-float-soft absolute rounded-2xl border border-white/10 bg-[#0a1122]/85 px-4 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.5)] backdrop-blur-md",
+                i === 0 && "top-[2%] left-[-2%]",
+                i === 1 && "top-[10%] right-[-4%]",
+                i === 2 && "bottom-[14%] left-[-6%]",
+                i === 3 && "right-[-2%] bottom-[2%]",
               ].join(" ")}
             >
-              <div className="text-base font-extrabold text-white sm:text-xl">{chip.value}</div>
-              <div className="text-[10px] text-[#8b98ad] sm:text-[11px]">{chip.label}</div>
+              <div className="text-xl font-extrabold text-white">{chip.value}</div>
+              <div className="text-[11px] text-[#8b98ad]">{chip.label}</div>
             </div>
           ))}
         </div>
