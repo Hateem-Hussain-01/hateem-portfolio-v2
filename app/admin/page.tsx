@@ -14,6 +14,15 @@ import {
   type AdminProject,
   type Overrides,
 } from "@/lib/admin-overrides";
+import {
+  deleteAllCovers,
+  deleteCover,
+  getCoverObjectUrl,
+  saveCover,
+  validateCoverFile,
+  MAX_COVER_LABEL,
+  type CoverType,
+} from "@/lib/cover-images";
 import { services, testimonials } from "@/data/content";
 
 type GitHubRepo = {
@@ -42,6 +51,59 @@ const emptyProjectForm: AdminProject = {
   title: "",
 };
 
+/** Small cover preview for the admin project list. */
+function CoverThumb({ p }: { p: AdminProject }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (p.coverImageId) {
+      void getCoverObjectUrl(p.coverImageId)
+        .then((url) => {
+          if (alive) setSrc(url);
+        })
+        .catch(() => {
+          if (alive) setSrc(null);
+        });
+    } else if (p.coverUrl) {
+      setSrc(p.coverUrl);
+    } else if (p.svg) {
+      setSrc(p.svg);
+    } else {
+      setSrc(null);
+    }
+    return () => {
+      alive = false;
+    };
+  }, [p.coverImageId, p.coverUrl, p.svg]);
+  const label = p.coverImageId
+    ? "Uploaded cover"
+    : p.coverUrl
+      ? "Cover link"
+      : p.svg
+        ? "Default SVG"
+        : "Initials";
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          className="h-9 w-14 rounded-md border border-white/10 bg-[#04060c] object-cover"
+        />
+      ) : (
+        <span className="flex h-9 w-14 items-center justify-center rounded-md border border-white/10 bg-[#04060c] text-sm font-extrabold text-[#2e7fff]/80">
+          {p.title
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")}
+        </span>
+      )}
+      <span className="text-xs text-[#8b98ad]">{label}</span>
+    </span>
+  );
+}
+
 export default function AdminPage() {
   const [status, setStatus] = useState<"loading" | "setup" | "locked" | "open">(
     "loading",
@@ -54,6 +116,11 @@ export default function AdminPage() {
   const [draft, setDraft] = useState<Overrides>(defaultOverrides());
   const [projectForm, setProjectForm] = useState<AdminProject | null>(null);
   const [techText, setTechText] = useState("");
+  // Cover staged in the form (not saved until "Save project"): the file
+  // itself, plus a preview URL for it / for the project's current cover.
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState("");
   const [repos, setRepos] = useState<GitHubRepo[] | null>(null);
   const [reposLoading, setReposLoading] = useState(false);
   const [reposError, setReposError] = useState("");
@@ -112,6 +179,7 @@ export default function AdminPage() {
 
   const handleReset = () => {
     if (!window.confirm("Reset all admin changes back to the default site?")) return;
+    void deleteAllCovers();
     clearOverrides();
     setDraft(defaultOverrides());
     setMessage("All admin changes cleared — the site is back to its defaults.");
@@ -123,7 +191,62 @@ export default function AdminPage() {
   const updateDraftProjects = (list: AdminProject[]) =>
     setDraft((d) => ({ ...d, projects: list }));
 
-  const saveProjectForm = () => {
+  /** Open the project form, loading the project's current cover preview. */
+  const openProjectForm = (p: AdminProject | null) => {
+    setProjectForm(p ? { ...p } : { ...emptyProjectForm });
+    setTechText(p ? p.tech.join(", ") : "");
+    setCoverFile(null);
+    setCoverError("");
+    if (!p) {
+      setCoverPreview(null);
+      return;
+    }
+    if (p.coverImageId) {
+      setCoverPreview(null);
+      void getCoverObjectUrl(p.coverImageId)
+        .then((url) => setCoverPreview(url))
+        .catch(() => setCoverPreview(null));
+    } else if (p.coverUrl) {
+      setCoverPreview(p.coverUrl);
+    } else if (p.svg) {
+      setCoverPreview(p.svg);
+    } else {
+      setCoverPreview(null);
+    }
+  };
+
+  const handleCoverFile = (file: File) => {
+    const problem = validateCoverFile(file);
+    if (problem) {
+      setCoverError(problem);
+      return;
+    }
+    setCoverError("");
+    setCoverFile(file);
+    // An upload replaces any pasted cover link.
+    setProjectForm((f) => (f ? { ...f, coverUrl: undefined } : f));
+    setCoverPreview(URL.createObjectURL(file));
+  };
+
+  /** Remove the cover from the form (uploaded file and/or pasted link). */
+  const clearCover = () => {
+    setCoverFile(null);
+    setCoverPreview(null);
+    setCoverError("");
+    setProjectForm((f) =>
+      f
+        ? {
+            ...f,
+            coverImageId: undefined,
+            coverName: undefined,
+            coverType: undefined,
+            coverUrl: undefined,
+          }
+        : f,
+    );
+  };
+
+  const saveProjectForm = async () => {
     if (!projectForm || !projectForm.title.trim()) {
       setError("A project needs at least a title.");
       return;
@@ -140,11 +263,29 @@ export default function AdminPage() {
       tech,
       title: projectForm.title.trim(),
     };
+    // A newly staged upload is only written to IndexedDB on Save, so
+    // cancelling the form leaves no orphan cover behind.
+    if (coverFile) {
+      try {
+        const oldId = projectForm.coverImageId;
+        const saved = await saveCover(coverFile);
+        item.coverImageId = saved.id;
+        item.coverName = saved.name;
+        item.coverType = saved.type as CoverType;
+        item.coverUrl = undefined;
+        if (oldId && oldId !== saved.id) void deleteCover(oldId);
+      } catch (e) {
+        setCoverError(e instanceof Error ? e.message : "Could not save the cover.");
+        return;
+      }
+    }
     const next = list.some((p) => p.id === item.id)
       ? list.map((p) => (p.id === item.id ? item : p))
       : [...list, item];
     updateDraftProjects(next);
     setProjectForm(null);
+    setCoverFile(null);
+    setCoverPreview(null);
     setMessage(`Project “${item.title}” saved — press Save changes to apply it.`);
   };
 
@@ -184,6 +325,9 @@ export default function AdminPage() {
   };
 
   const handleExport = () => {
+    const localCovers = (draft.projects ?? effectiveProjects(draft)).filter(
+      (p) => p.coverImageId,
+    ).length;
     const blob = new Blob([JSON.stringify(draft, null, 2)], {
       type: "application/json",
     });
@@ -193,6 +337,11 @@ export default function AdminPage() {
     a.download = "portfolio-admin-overrides.json";
     a.click();
     URL.revokeObjectURL(url);
+    if (localCovers > 0) {
+      setMessage(
+        `Exported — note: ${localCovers} uploaded cover${localCovers === 1 ? " is" : "s are"} stored in this browser only and ${localCovers === 1 ? "is" : "are"} NOT in this JSON file. After importing elsewhere, re-upload ${localCovers === 1 ? "it" : "them"}.`,
+      );
+    }
   };
 
   const handleImport = async (file: File) => {
@@ -200,7 +349,14 @@ export default function AdminPage() {
       const parsed = JSON.parse(await file.text()) as Overrides;
       if (!parsed || parsed.version !== 1) throw new Error("bad file");
       setDraft({ ...defaultOverrides(), ...parsed });
-      setMessage("Imported — press Save changes to apply it.");
+      const importedLocalCovers = (parsed.projects ?? []).filter(
+        (p) => p.coverImageId,
+      ).length;
+      setMessage(
+        importedLocalCovers > 0
+          ? `Imported — press Save changes to apply it. Note: ${importedLocalCovers} project${importedLocalCovers === 1 ? "" : "s"} had an uploaded cover, which is not in the JSON file — re-upload ${importedLocalCovers === 1 ? "it" : "them"} here or those projects will show their default artwork.`
+          : "Imported — press Save changes to apply it.",
+      );
     } catch {
       setError("That file is not a valid admin export.");
     }
@@ -328,10 +484,11 @@ export default function AdminPage() {
 
         <div className="mt-6 rounded-[20px] border border-[#2563eb]/40 bg-[#2563eb]/10 p-5 text-sm leading-relaxed text-[#c3cede]">
           <strong className="text-white">Browser-local only.</strong> Changes
-          made here are saved in this browser only (localStorage). They show on
+          made here are saved in this browser only (localStorage, and
+          uploaded cover images in this browser&apos;s IndexedDB). They show on
           this device and browser only — visitors on other devices still see
           the default site until a backend is added. Use Export to keep a copy
-          of your changes.
+          of your changes (uploaded covers are not in the JSON file).
         </div>
 
         {message && (
@@ -455,8 +612,7 @@ export default function AdminPage() {
           <div className="mt-5 flex flex-wrap gap-3">
             <button
               onClick={() => {
-                setProjectForm({ ...emptyProjectForm });
-                setTechText("");
+                openProjectForm(null);
               }}
               className={btnPrimary}
             >
@@ -523,9 +679,91 @@ export default function AdminPage() {
                   <label className={labelCls} htmlFor="pf-live">Live URL (optional)</label>
                   <input id="pf-live" value={projectForm.liveUrl} onChange={(e) => setProjectForm({ ...projectForm, liveUrl: e.target.value })} className={inputCls} placeholder="https://…" />
                 </div>
+                <div className="sm:col-span-2 rounded-xl border border-white/10 bg-white/5 p-4">
+                  <span className={labelCls}>Cover — SVG or cover image</span>
+                  <p className="mt-1 text-xs leading-relaxed text-[#8b98ad]">
+                    Upload an SVG or an image (JPG, PNG, WebP — up to {MAX_COVER_LABEL}),
+                    or paste an image URL / SVG path instead. An image fills the
+                    whole card header; an SVG is shown like the default artwork.
+                    Without a cover, a project shows its default SVG, or its
+                    initials if it has none.
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-4">
+                    {coverPreview ? (
+                      <img
+                        src={coverPreview}
+                        alt="Cover preview"
+                        className="h-20 w-36 rounded-lg border border-white/10 bg-[#04060c] object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-20 w-36 items-center justify-center rounded-lg border border-dashed border-white/15 text-center text-xs text-[#8b98ad]">
+                        No cover — initials tile
+                      </span>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <label className="cursor-pointer rounded-full border border-[#2563eb]/50 bg-[#2563eb]/15 px-4 py-2 text-xs font-semibold text-[#7fb0ff] hover:bg-[#2563eb]/25">
+                        Upload file
+                        <input
+                          type="file"
+                          accept=".svg,image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleCoverFile(f);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {(coverPreview || projectForm.coverImageId || projectForm.coverUrl) && (
+                        <button type="button" onClick={clearCover} className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold hover:bg-white/10">
+                          Remove cover
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {coverFile && (
+                    <p className="mt-2 text-xs text-[#8b98ad]">
+                      Selected: {coverFile.name} ({(coverFile.size / 1024).toFixed(0)} KB) — saved when you press “Save project”.
+                    </p>
+                  )}
+                  {projectForm.coverImageId && !coverFile && (
+                    <p className="mt-2 text-xs text-[#8b98ad]">
+                      Currently: uploaded cover{projectForm.coverName ? ` “${projectForm.coverName}”` : ""} (stored in this browser only).
+                    </p>
+                  )}
+                  <label className={`${labelCls} mt-4`} htmlFor="pf-cover-url">Or paste an image URL / SVG path</label>
+                  <input
+                    id="pf-cover-url"
+                    value={projectForm.coverUrl ?? ""}
+                    onChange={(e) => {
+                      const url = e.target.value;
+                      // A pasted link replaces any uploaded cover.
+                      setProjectForm((f) =>
+                        f
+                          ? {
+                              ...f,
+                              coverUrl: url || undefined,
+                              coverImageId: url ? undefined : f.coverImageId,
+                              coverName: url ? undefined : f.coverName,
+                              coverType: url ? undefined : f.coverType,
+                            }
+                          : f,
+                      );
+                      if (url) {
+                        setCoverFile(null);
+                        setCoverPreview(url);
+                      } else if (!projectForm.coverImageId) {
+                        setCoverPreview(projectForm.svg ?? null);
+                      }
+                    }}
+                    className={inputCls}
+                    placeholder="https://… or /assets/….svg"
+                  />
+                  {coverError && <p className="mt-2 text-sm text-red-400">{coverError}</p>}
+                </div>
               </div>
               <div className="mt-4 flex gap-3">
-                <button onClick={saveProjectForm} className={btnPrimary}>Save project</button>
+                <button onClick={() => void saveProjectForm()} className={btnPrimary}>Save project</button>
                 <button onClick={() => setProjectForm(null)} className={btnGhost}>Cancel</button>
               </div>
             </div>
@@ -544,11 +782,12 @@ export default function AdminPage() {
                     </p>
                     <p className="truncate text-xs text-[#8b98ad]">{p.description}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-3">
+                    <CoverThumb p={p} />
+                    <div className="flex gap-2">
                     <button
                       onClick={() => {
-                        setProjectForm(p);
-                        setTechText(p.tech.join(", "));
+                        openProjectForm(p);
                       }}
                       className="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold hover:bg-white/10"
                     >
@@ -568,12 +807,14 @@ export default function AdminPage() {
                     <button
                       onClick={() => {
                         if (!window.confirm(`Remove “${p.title}” from the portfolio?`)) return;
+                        if (p.coverImageId) void deleteCover(p.coverImageId);
                         updateDraftProjects(projects.filter((x) => x.id !== p.id));
                       }}
                       className="rounded-full border border-red-500/40 bg-red-500/10 px-4 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/20"
                     >
                       Remove
                     </button>
+                    </div>
                   </div>
                 </li>
               );

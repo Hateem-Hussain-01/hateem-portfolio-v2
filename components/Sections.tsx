@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import {
   processSteps,
   profile,
@@ -12,7 +12,103 @@ import {
   effectiveProjects,
   isHidden,
   useOverrides,
+  type AdminProject,
 } from "@/lib/admin-overrides";
+import { getCoverObjectUrl } from "@/lib/cover-images";
+
+function isSvgPath(url: string): boolean {
+  return url.toLowerCase().split("?")[0].endsWith(".svg");
+}
+
+/**
+ * Project card header. Cover priority: uploaded cover (IndexedDB) >
+ * pasted cover URL > default SVG artwork > initials tile.
+ * An uploaded / linked raster image fills the header edge to edge; an
+ * SVG is shown contained on the gradient, like the default artwork.
+ */
+function ProjectCover({ p }: { p: AdminProject }) {
+  const [uploadUrl, setUploadUrl] = useState<string | null>(null);
+  const [uploadMissing, setUploadMissing] = useState(false);
+  const [urlBroken, setUrlBroken] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setUploadMissing(false);
+    if (!p.coverImageId) {
+      setUploadUrl(null);
+      return;
+    }
+    void getCoverObjectUrl(p.coverImageId)
+      .then((url) => {
+        if (alive) setUploadUrl(url);
+      })
+      .catch(() => {
+        if (alive) setUploadMissing(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [p.coverImageId]);
+
+  const initials = p.title
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("");
+
+  // Full-bleed raster cover (uploaded image, or a pasted image URL).
+  if (uploadUrl && !uploadMissing && p.coverType === "image") {
+    return (
+      <div className="relative h-52 overflow-hidden">
+        <img
+          src={uploadUrl}
+          alt={p.title}
+          className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a1122] to-transparent" />
+      </div>
+    );
+  }
+  if (p.coverUrl && !urlBroken && !isSvgPath(p.coverUrl)) {
+    return (
+      <div className="relative h-52 overflow-hidden">
+        <img
+          src={p.coverUrl}
+          alt={p.title}
+          onError={() => setUrlBroken(true)}
+          className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a1122] to-transparent" />
+      </div>
+    );
+  }
+
+  // Contained SVG artwork: uploaded SVG, pasted SVG URL, or default SVG.
+  const svgSrc = uploadUrl && !uploadMissing ? uploadUrl : p.coverUrl && !urlBroken && isSvgPath(p.coverUrl) ? p.coverUrl : p.svg;
+  return (
+    <div className="relative flex h-52 items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(37,99,235,0.4),rgba(4,6,12,0.9)_70%)] px-8">
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px]" />
+      {svgSrc ? (
+        // Uploaded / linked SVGs and site-asset SVGs are plain <img> so
+        // pasted URLs and blob URLs both work (next/image needs a
+        // configured remote loader for external URLs).
+        <img
+          src={svgSrc}
+          alt={p.title}
+          onError={() => {
+            if (p.coverUrl && svgSrc === p.coverUrl) setUrlBroken(true);
+          }}
+          className="relative max-h-40 w-auto max-w-full object-contain transition duration-300 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <span className="relative text-5xl font-extrabold tracking-tight text-[#2e7fff]/80">
+          {initials}
+        </span>
+      )}
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a1122] to-transparent" />
+    </div>
+  );
+}
 
 function SectionHeading({
   sub,
@@ -71,27 +167,7 @@ export function Projects() {
             key={p.id}
             className="group overflow-hidden rounded-[20px] border border-[rgba(96,140,255,0.14)] bg-[#0a1122] transition hover:border-[rgba(96,140,255,0.35)]"
           >
-            <div className="relative flex h-52 items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,rgba(37,99,235,0.4),rgba(4,6,12,0.9)_70%)] px-8">
-              <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:28px_28px]" />
-              {p.svg ? (
-                <Image
-                  src={p.svg}
-                  alt={p.title}
-                  width={420}
-                  height={160}
-                  className="relative max-h-40 w-auto max-w-full object-contain transition duration-300 group-hover:scale-[1.03]"
-                />
-              ) : (
-                <span className="relative text-5xl font-extrabold tracking-tight text-[#2e7fff]/80">
-                  {p.title
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join("")}
-                </span>
-              )}
-              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0a1122] to-transparent" />
-            </div>
+            <ProjectCover p={p} />
             <div className="p-6">
               <span className="inline-block rounded-full border border-[rgba(96,140,255,0.25)] bg-[#2563eb]/15 px-3 py-1 text-xs font-semibold text-[#7fb0ff]">
                 {p.tag}
