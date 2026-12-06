@@ -62,42 +62,7 @@ export default function About() {
         </p>
       </div>
 
-      <div className="mt-12 flex flex-col gap-6 lg:flex-row lg:items-stretch">
-        {/* vertical navbar strip — desktop: narrow column on the left;
-            mobile: horizontal wrapping row above the photo card */}
-        <nav
-          aria-label="About section navigation"
-          className="flex flex-row flex-wrap justify-center gap-2 lg:w-40 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:justify-start lg:gap-3 lg:pt-1"
-        >
-          {[
-            { href: "#projects", label: "Projects" },
-            { href: "#services", label: "Services" },
-            { href: "#about", label: "About" },
-            { href: "#testimonials", label: "Testimonials" },
-            { href: "#faq", label: "FAQ" },
-            { href: "#contact", label: "Contact" },
-          ].map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className={
-                l.label === "About"
-                  ? "flex items-center justify-center rounded-full border border-[#2563eb] bg-[#2563eb]/15 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2563eb]/25 lg:justify-start"
-                  : "flex items-center justify-center rounded-full border border-[rgba(96,140,255,0.2)] bg-[#0a1122] px-4 py-2.5 text-sm font-medium text-[#c3cede] transition hover:border-[#2563eb] hover:text-white lg:justify-start"
-              }
-            >
-              {l.label}
-            </a>
-          ))}
-          <a
-            href={`mailto:${profile.email}?subject=Let's talk — Hateem Portfolio`}
-            className="flex items-center justify-center rounded-full bg-[#2563eb] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(37,99,235,0.5)] transition hover:bg-[#1d4fd7] lg:justify-start"
-          >
-            Let&apos;s Talk
-          </a>
-        </nav>
-
-        <div className="grid flex-1 gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+      <div className="mt-12 grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
         {/* photo card */}
         <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-[rgba(96,140,255,0.14)] bg-[#0a1122]">
           <div className="relative h-72 shrink-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(37,99,235,0.45),rgba(4,6,12,0.9)_75%)] lg:h-auto lg:min-h-[300px] lg:flex-1">
@@ -195,7 +160,6 @@ export default function About() {
           </div>
         </div>
         </div>
-      </div>
     </section>
   );
 }
